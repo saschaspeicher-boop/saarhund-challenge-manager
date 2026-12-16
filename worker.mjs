@@ -1,3 +1,4 @@
+import { FAVICON_BASE64 } from "./favicon.mjs";
 // Access gate for the existing static Saarhund app. Never store credentials here.
 const HOST = "saarhund-challenge-manager.sascha-speicher.workers.dev";
 const USER = "Saarhund";
@@ -53,6 +54,13 @@ export default {
       return reject(405, "Methode nicht erlaubt.", {"Allow":"GET, HEAD"});
     }
     if (!env.ASSETS) return reject(503, "Webseite noch nicht verfügbar.");
+    // Serve only the approved favicon through the existing authenticated gate.
+    if (url.pathname === "/favicon.ico") {
+      const body = request.method === "HEAD" ? null : Uint8Array.from(atob(FAVICON_BASE64), c => c.charCodeAt(0));
+      return new Response(body, {
+        headers: {...privateHeaders, "Content-Type": "image/x-icon", "Vary": "Authorization"}
+      });
+    }
     const headers = new Headers(request.headers);
     headers.delete("Authorization");
     const result = await env.ASSETS.fetch(new Request(request, {headers}));
